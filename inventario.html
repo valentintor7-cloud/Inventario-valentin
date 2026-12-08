@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Negocio - Inventario y Ventas</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding-bottom: 40px;
+        }
+
+        /* Header y Tasa del Día */
+        header {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white;
+            padding: 1.2rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: var(--shadow);
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .tasa-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .tasa-box label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #93c5fd;
+        }
+
+        .tasa-box input {
+            width: 110px;
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            border: none;
+            font-weight: bold;
+            font-size: 1rem;
+            text-align: right;
+            color: var(--text-main);
+        }
+
+        /* Navegación por Pestañas */
+        .nav-tabs {
+            display: flex;
+            overflow-x: auto;
+            background: var(--bg-card);
+            padding: 0 1rem;
+            border-bottom: 1px solid var(--border);
+            gap: 0.5rem;
+        }
+
+        .tab-btn {
+            padding: 1rem 1.2rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Contenedor Principal */
+        .container {
+            max-width: 1200px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tarjetas de Resumen */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 1.2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card.green { border-left-color: var(--success); }
+        .stat-card.red { border-left-color: var(--danger); }
+        .stat-card.orange { border-left-color: var(--warning); }
+
+        .stat-card span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .stat-card h3 {
+            font-size: 1.5rem;
+            margin: 0.4rem 0 0.2rem;
+        }
+
+        .stat-card small {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Paneles y Formularios */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 850px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .card h2 {
+            font-size: 1.15rem;
+            margin-bottom: 1.2rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+            color: var(--text-main);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.65rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .calc-preview {
+            background: #eff6ff;
+            border: 1px dashed var(--primary);
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .calc-preview strong {
+            color: var(--primary-dark);
+            font-size: 1.1rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { background: var(--primary-dark); }
+        .btn-sm {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.8rem;
+            width: auto;
+            border-radius: 6px;
+        }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: #059669; }
+
+        /* Tablas */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.85rem 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge {
+            padding: 0.25rem 0.55rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-contado { background: #d1fae5; color: #065f46; }
+        .badge-credito { background: #fef3c7; color: #92400e; }
+        .badge-pagado { background: #e0e7ff; color: #3730a3; }
+        .badge-stock-low { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Panel de Control de Negocio</h1>
+        <div class="tasa-box">
+            <label for="tasa-dia">Tasa del Día (Bs/$):</label>
+            <input type="number" id="tasa-dia" step="0.01" min="0.01" value="50.00" oninput="actualizarTasa()">
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="cambiarTab('ventas', this)">Ventas y Caja</button>
+        <button class="tab-btn" onclick="cambiarTab('creditos', this)">Ventas a Crédito</button>
+        <button class="tab-btn" onclick="cambiarTab('inventario', this)">Inventario</button>
+        <button class="tab-btn" onclick="cambiarTab('clientes', this)">Clientes</button>
+        <button class="tab-btn" onclick="cambiarTab('gastos', this)">Gastos</button>
+    </nav>
+
+    <div class="container">
+        <!-- Resumen Financiero -->
+        <div class="stats-grid">
+            <div class="stat-card green">
+                <span>Ventas Contado</span>
+                <h3 id="stat-ventas-usd">$0.00</h3>
+                <small id="stat-ventas-bs">0.00 Bs</small>
+            </div>
+            <div class="stat-card orange">
+                <span>Por Cobrar (Créditos)</span>
+                <h3 id="stat-creditos-usd">$0.00</h3>
+                <small id="stat-creditos-bs">0.00 Bs</small>
+            </div>
+            <div class="stat-card red">
+                <span>Total Gastos</span>
+                <h3 id="stat-gastos-usd">$0.00</h3>
+                <small id="stat-gastos-bs">0.00 Bs</small>
+            </div>
+            <div class="stat-card">
+                <span>Balance Neto en Caja</span>
+                <h3 id="stat-balance-usd">$0.00</h3>
+                <small id="stat-balance-bs">0.00 Bs</small>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 1: VENTAS -->
+        <div id="sec-ventas" class="section active">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>Registrar Nueva Venta</h2>
+                    <form id="form-venta" onsubmit="registrarVenta(event)">
+                        <div class="form-group">
+                            <label>Producto</label>
+                            <select id="venta-producto" required onchange="calcularTotalVenta()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Cantidad</label>
+                            <input type="number" id="venta-cantidad" min="1" value="1" required oninput="calcularTotalVenta()">
+                        </div>
+                        <div class="form-group">
+                            <label>Modalidad de Pago</label>
+                            <select id="venta-tipo" onchange="toggleClienteVenta()">
+                                <option value="contado">De Contado</option>
+                                <option value="credito">A Crédito (Fiado)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="grupo-cliente-venta" style="display: none;">
+                            <label>Seleccionar Cliente</label>
+                            <select id="venta-cliente"></select>
+                        </div>
+                        <div class="calc-preview">
+                            <div>Total a Cobrar ($): <strong id="preview-usd">$0.00</strong></div>
+                            <div>Total a Cobrar (Bs): <strong id="preview-bs">0.00 Bs</strong></div>
+                        </div>
+                        <button type="submit" class="btn">Procesar Venta</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Historial de Ventas</h2>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Producto</th>
+                                    <th>Cant.</th>
+                                    <th>Total ($)</th>
+                                    <th>Total (Bs)</th>
+                                    <th>Tipo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-ventas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: CRÉDITOS -->
+        <div id="sec-creditos" class="section">
+            <div class="card">
+                <h2>Control de Cuentas por Cobrar (Créditos)</h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Cliente</th>
+                                <th>Producto</th>
+                                <th>Monto Total ($)</th>
+                                <th>Restante ($)</th>
+                                <th>Restante (Bs Hoy)</th>
+                                <th>Estado / Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-creditos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 3: INVENTARIO -->
+        <div id="sec-inventario" class="section">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>Agregar Producto</h2>
+                    <form id="form-producto" onsubmit="agregarProducto(event)">
+                        <div class="form-group">
+                            <label>Nombre del Producto</label>
+                            <input type="text" id="prod-nombre" placeholder="Ej: Smartwatch Ultra" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Precio de Venta ($)</label>
+                            <input type="number" id="prod-precio" step="0.01" min="0.01" placeholder="0.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Cantidad en Stock</label>
+                            <input type="number" id="prod-stock" min="1" placeholder="10" required>
+                        </div>
+                        <button type="submit" class="btn">Guardar Producto</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Inventario Actual</h2>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Precio ($)</th>
+                                    <th>Precio (Bs)</th>
+                                    <th>Stock</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-inventario"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 4: CLIENTES -->
+        <div id="sec-clientes" class="section">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>Registrar Cliente</h2>
+                    <form id="form-cliente" onsubmit="agregarCliente(event)">
+                        <div class="form-group">
+                            <label>Nombre y Apellido</label>
+                            <input type="text" id="cli-nombre" placeholder="Ej: Juan Pérez" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Teléfono / WhatsApp</label>
+                            <input type="text" id="cli-telefono" placeholder="Ej: 0414-0000000" required>
+                        </div>
+                        <button type="submit" class="btn">Guardar Cliente</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Directorio de Clientes</h2>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Teléfono</th>
+                                    <th>Deuda Pendiente ($)</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-clientes"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 5: GASTOS -->
+        <div id="sec-gastos" class="section">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>Registrar Gasto</h2>
+                    <form id="form-gasto" onsubmit="agregarGasto(event)">
+                        <div class="form-group">
+                            <label>Descripción del Gasto</label>
+                            <input type="text" id="gasto-desc" placeholder="Ej: Compra de mercancía / Pasaje" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Monto en Dólares ($)</label>
+                            <input type="number" id="gasto-monto" step="0.01" min="0.01" placeholder="0.00" required>
+                        </div>
+                        <button type="submit" class="btn btn-danger">Registrar Gasto</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Registro de Gastos</h2>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Descripción</th>
+                                    <th>Monto ($)</th>
+                                    <th>Monto (Bs)</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-gastos"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado inicial cargado desde LocalStorage
+        let tasa = parseFloat(localStorage.getItem('negocio_tasa')) || 50.00;
+        let productos = JSON.parse(localStorage.getItem('negocio_productos')) || [];
+        let clientes = JSON.parse(localStorage.getItem('negocio_clientes')) || [];
+        let ventas = JSON.parse(localStorage.getItem('negocio_ventas')) || [];
+        let gastos = JSON.parse(localStorage.getItem('negocio_gastos')) || [];
+
+        document.getElementById('tasa-dia').value = tasa;
+
+        function guardarDatos() {
+            localStorage.setItem('negocio_tasa', tasa);
+            localStorage.setItem('negocio_productos', JSON.stringify(productos));
+            localStorage.setItem('negocio_clientes', JSON.stringify(clientes));
+            localStorage.setItem('negocio_ventas', JSON.stringify(ventas));
+            localStorage.setItem('negocio_gastos', JSON.stringify(gastos));
+            renderizarTodo();
+        }
+
+        function actualizarTasa() {
+            const val = parseFloat(document.getElementById('tasa-dia').value);
+            if (val > 0) {
+                tasa = val;
+                localStorage.setItem('negocio_tasa', tasa);
+                calcularTotalVenta();
+                renderizarTodo();
+            }
+        }
+
+        function cambiarTab(tabId, btn) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('sec-' + tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // --- INVENTARIO ---
+        function agregarProducto(e) {
+            e.preventDefault();
+            const nombre = document.getElementById('prod-nombre').value.trim();
+            const precio = parseFloat(document.getElementById('prod-precio').value);
+            const stock = parseInt(document.getElementById('prod-stock').value);
+
+            productos.push({ id: Date.now(), nombre, precio, stock });
+            e.target.reset();
+            guardarDatos();
+        }
+
+        function eliminarProducto(id) {
+            productos = productos.filter(p => p.id !== id);
+            guardarDatos();
+        }
+
+        // --- CLIENTES ---
+        function agregarCliente(e) {
+            e.preventDefault();
+            const nombre = document.getElementById('cli-nombre').value.trim();
+            const telefono = document.getElementById('cli-telefono').value.trim();
+
+            clientes.push({ id: Date.now(), nombre, telefono });
+            e.target.reset();
+            guardarDatos();
+        }
+
+        function eliminarCliente(id) {
+            clientes = clientes.filter(c => c.id !== id);
+            guardarDatos();
+        }
+
+        // --- VENTAS Y CRÉDITOS ---
+        function toggleClienteVenta() {
+            const tipo = document.getElementById('venta-tipo').value;
+            document.getElementById('grupo-cliente-venta').style.display = tipo === 'credito' ? 'block' : 'none';
+        }
+
+        function calcularTotalVenta() {
+            const prodId = parseInt(document.getElementById('venta-producto').value);
+            const cantidad = parseInt(document.getElementById('venta-cantidad').value) || 0;
+            const prod = productos.find(p => p.id === prodId);
+
+            if (prod && cantidad > 0) {
+                const totalUsd = prod.precio * cantidad;
+                const totalBs = totalUsd * tasa;
+                document.getElementById('preview-usd').textContent = `$${totalUsd.toFixed(2)}`;
+                document.getElementById('preview-bs').textContent = `${totalBs.toFixed(2)} Bs`;
+            } else {
+                document.getElementById('preview-usd').textContent = `$0.00`;
+                document.getElementById('preview-bs').textContent = `0.00 Bs`;
+            }
+        }
+
+        function registrarVenta(e) {
+            e.preventDefault();
+            const prodId = parseInt(document.getElementById('venta-producto').value);
+            const cantidad = parseInt(document.getElementById('venta-cantidad').value);
+            const tipo = document.getElementById('venta-tipo').value;
+            const clienteId = parseInt(document.getElementById('venta-cliente').value);
+
+            const prod = productos.find(p => p.id === prodId);
+            if (!prod) return alert('Selecciona un producto válido.');
+            if (prod.stock < cantidad) return alert(`Stock insuficiente. Solo quedan ${prod.stock} unidades.`);
+
+            let clienteNombre = 'Cliente General';
+            if (tipo === 'credito') {
+                const cli = clientes.find(c => c.id === clienteId);
+                if (!cli) return alert('Para ventas a crédito debes registrar y seleccionar un cliente.');
+                clienteNombre = cli.nombre;
+            }
+
+            // Descontar inventario
+            prod.stock -= cantidad;
+
+            const totalUsd = prod.precio * cantidad;
+            const venta = {
+                id: Date.now(),
+                fecha: new Date().toLocaleDateString(),
+                productoNombre: prod.nombre,
+                cantidad,
+                totalUsd,
+                tasaMomento: tasa,
+                tipo,
+                clienteId: tipo === 'credito' ? clienteId : null,
+                clienteNombre,
+                pagadoUsd: tipo === 'contado' ? totalUsd : 0
+            };
+
+            ventas.unshift(venta);
+            e.target.reset();
+            toggleClienteVenta();
+            calcularTotalVenta();
+            guardarDatos();
+        }
+
+        function abonarCredito(ventaId) {
+            const venta = ventas.find(v => v.id === ventaId);
+            if (!venta) return;
+            const restante = venta.totalUsd - venta.pagadoUsd;
+            const abonoStr = prompt(`Deuda restante: $${restante.toFixed(2)} (${(restante * tasa).toFixed(2)} Bs).\n¿Cuánto desea abonar en Dólares ($)?`, restante.toFixed(2));
+            
+            const abono = parseFloat(abonoStr);
+            if (!isNaN(abono) && abono > 0 && abono <= restante + 0.01) {
+                venta.pagadoUsd = Math.min(venta.totalUsd, venta.pagadoUsd + abono);
+                guardarDatos();
+            } else if (abonoStr !== null) {
+                alert('Monto de abono inválido.');
+            }
+        }
+
+        // --- GASTOS ---
+        function agregarGasto(e) {
+            e.preventDefault();
+            const desc = document.getElementById('gasto-desc').value.trim();
+            const montoUsd = parseFloat(document.getElementById('gasto-monto').value);
+
+            gastos.unshift({
+                id: Date.now(),
+                fecha: new Date().toLocaleDateString(),
+                desc,
+                montoUsd
+            });
+
+            e.target.reset();
+            guardarDatos();
+        }
+
+        function eliminarGasto(id) {
+            gastos = gastos.filter(g => g.id !== id);
+            guardarDatos();
+        }
+
+        // --- RENDERIZADO GENERAL ---
+        function renderizarTodo() {
+            // Selectores de Venta
+            const selProd = document.getElementById('venta-producto');
+            const selCli = document.getElementById('venta-cliente');
+            
+            selProd.innerHTML = productos.length 
+                ? productos.map(p => `<option value="${p.id}">${p.nombre} - $${p.precio.toFixed(2)} (Disp: ${p.stock})</option>`).join('')
+                : '<option value="">Sin productos en inventario</option>';
+
+            selCli.innerHTML = clientes.length
+                ? clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('')
+                : '<option value="">Registra un cliente primero</option>';
+
+            calcularTotalVenta();
+
+            // Tabla Inventario
+            document.getElementById('tabla-inventario').innerHTML = productos.map(p => `
+                <tr>
+                    <td><strong>${p.nombre}</strong></td>
+                    <td>$${p.precio.toFixed(2)}</td>
+                    <td>${(p.precio * tasa).toFixed(2)} Bs</td>
+                    <td><span class="badge ${p.stock <= 3 ? 'badge-stock-low' : 'badge-contado'}">${p.stock} und</span></td>
+                    <td><button class="btn btn-sm btn-danger" onclick="eliminarProducto(${p.id})">Eliminar</button></td>
+                </tr>
+            `).join('');
+
+            // Tabla Ventas
+            document.getElementById('tabla-ventas').innerHTML = ventas.map(v => `
+                <tr>
+                    <td>${v.fecha}</td>
+                    <td>${v.productoNombre}</td>
+                    <td>${v.cantidad}</td>
+                    <td>$${v.totalUsd.toFixed(2)}</td>
+                    <td>${(v.totalUsd * v.tasaMomento).toFixed(2)} Bs</td>
+                    <td><span class="badge ${v.tipo === 'contado' ? 'badge-contado' : 'badge-credito'}">${v.tipo.toUpperCase()}</span></td>
+                </tr>
+            `).join('');
+
+            // Tabla Créditos
+            const creditos = ventas.filter(v => v.tipo === 'credito');
+            document.getElementById('tabla-creditos').innerHTML = creditos.map(c => {
+                const restante = c.totalUsd - c.pagadoUsd;
+                const saldado = restante <= 0.009;
+                return `
+                    <tr>
+                        <td>${c.fecha}</td>
+                        <td><strong>${c.clienteNombre}</strong></td>
+                        <td>${c.productoNombre} (x${c.cantidad})</td>
+                        <td>$${c.totalUsd.toFixed(2)}</td>
+                        <td><strong>$${restante.toFixed(2)}</strong></td>
+                        <td>${(restante * tasa).toFixed(2)} Bs</td>
+                        <td>
+                            ${saldado 
+                                ? '<span class="badge badge-pagado">PAGADO</span>' 
+                                : `<button class="btn btn-sm btn-success" onclick="abonarCredito(${c.id})">Registrar Abono</button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Tabla Clientes
+            document.getElementById('tabla-clientes').innerHTML = clientes.map(cli => {
+                const deuda = ventas
+                    .filter(v => v.tipo === 'credito' && v.clienteId === cli.id)
+                    .reduce((acc, v) => acc + (v.totalUsd - v.pagadoUsd), 0);
+                return `
+                    <tr>
+                        <td><strong>${cli.nombre}</strong></td>
+                        <td>${cli.telefono}</td>
+                        <td>$${deuda.toFixed(2)}</td>
+                        <td><button class="btn btn-sm btn-danger" onclick="eliminarCliente(${cli.id})">Eliminar</button></td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Tabla Gastos
+            document.getElementById('tabla-gastos').innerHTML = gastos.map(g => `
+                <tr>
+                    <td>${g.fecha}</td>
+                    <td>${g.desc}</td>
+                    <td>$${g.montoUsd.toFixed(2)}</td>
+                    <td>${(g.montoUsd * tasa).toFixed(2)} Bs</td>
+                    <td><button class="btn btn-sm btn-danger" onclick="eliminarGasto(${g.id})">Eliminar</button></td>
+                </tr>
+            `).join('');
+
+            // Cálculos de Tarjetas Superiores
+            const totalContado = ventas.reduce((acc, v) => acc + v.pagadoUsd, 0);
+            const totalPorCobrar = ventas.reduce((acc, v) => acc + (v.totalUsd - v.pagadoUsd), 0);
+            const totalGastos = gastos.reduce((acc, g) => acc + g.montoUsd, 0);
+            const balanceNeto = totalContado - totalGastos;
+
+            document.getElementById('stat-ventas-usd').textContent = `$${totalContado.toFixed(2)}`;
+            document.getElementById('stat-ventas-bs').textContent = `${(totalContado * tasa).toFixed(2)} Bs`;
+
+            document.getElementById('stat-creditos-usd').textContent = `$${totalPorCobrar.toFixed(2)}`;
+            document.getElementById('stat-creditos-bs').textContent = `${(totalPorCobrar * tasa).toFixed(2)} Bs`;
+
+            document.getElementById('stat-gastos-usd').textContent = `$${totalGastos.toFixed(2)}`;
+            document.getElementById('stat-gastos-bs').textContent = `${(totalGastos * tasa).toFixed(2)} Bs`;
+
+            document.getElementById('stat-balance-usd').textContent = `$${balanceNeto.toFixed(2)}`;
+            document.getElementById('stat-balance-bs').textContent = `${(balanceNeto * tasa).toFixed(2)} Bs`;
+        }
+
+        // Inicializar vista
+        renderizarTodo();
+    </script>
+</body>
+</html>
